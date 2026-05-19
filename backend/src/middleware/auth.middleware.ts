@@ -5,11 +5,7 @@ import { findUserByUserId } from '../db/user.db.js';
 
 export const verifyJWT = async (req: Request, res: Response, next:NextFunction) => {
   try{
-    const authHeader = req.headers.authorization;
-
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.split(" ")[1]
-      : null;
+    const token = req.cookies?.access_token
 
     if(!token){
       return res.status(401).

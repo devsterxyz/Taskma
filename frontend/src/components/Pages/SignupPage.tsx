@@ -233,58 +233,64 @@ const genderOptions = [
     }
   }
 
-  const registerUser = async () => {
-    try {
-      const response = await apiCall('/user/register', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password
-        })
+ const registerUser = async () => {
+  try {
+    const response = await apiCall('/user/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password
       })
+    })
 
-      const data = await response.json()
-      if (response.ok) {
-        localStorage.setItem("accessToken", data.accessToken);
-        localStorage.setItem("refreshToken", data.refreshToken);
-        localStorage.setItem("currentUser", JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        setCurrentPage('home')
-      } else {
-        setErrors({ form: data.message || 'Registration failed. Please try again.' })
-      }
-    } catch (error) {
-      console.error('Error during registration:', error)
-      setErrors({ form: 'An error occurred. Please try again later.' })
+    const data = await response.json()
+    if (response.ok) {
+      // ❌ remove these two lines
+      // localStorage.setItem("accessToken", data.accessToken);
+      // localStorage.setItem("refreshToken", data.refreshToken);
+
+      // ✅ only store user object
+      localStorage.setItem("currentUser", JSON.stringify(data.user));
+      setCurrentUser(data.user);
+      setCurrentPage('home')
+    } else {
+      setErrors({ form: data.message || 'Registration failed. Please try again.' })
     }
+  } catch (error) {
+    console.error('Error during registration:', error)
+    setErrors({ form: 'An error occurred. Please try again later.' })
   }
+}
 
   const signInUser = async () => {
-    try {
-      const response = await apiCall('/user/signIn', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password
-        })
+  try {
+    const response = await apiCall('/user/signIn', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: formData.email,
+        password: formData.password
       })
+    })
 
-      const data = await response.json()
-      if (response.ok) {
-        localStorage.setItem("accessToken", data.accessToken);
-        localStorage.setItem("refreshToken", data.refreshToken);
-        localStorage.setItem("currentUser", JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        setCurrentPage('home')
-      } else {
-        setErrors({ form: data.message || 'Sign in failed. Please try again.' })
-      }
-    } catch (error) {
-      console.error('Error during sign in:', error)
-      setErrors({ form: 'An error occurred. Please try again later.' })
+    const data = await response.json()
+    if (response.ok) {
+      // ❌ remove these two lines
+      // localStorage.setItem("accessToken", data.accessToken);
+      // localStorage.setItem("refreshToken", data.refreshToken);
+
+      // ✅ only store user object
+      localStorage.setItem("currentUser", JSON.stringify(data.user));
+      setCurrentUser(data.user);
+      setCurrentPage('home')
+    } else {
+      setErrors({ form: data.message || 'Sign in failed. Please try again.' })
     }
+  } catch (error) {
+    console.error('Error during sign in:', error)
+    setErrors({ form: 'An error occurred. Please try again later.' })
   }
+}
 
   const handleGoogleLogin = () => {
     window.location.href = `${API_BASE_URL}/auth/google`

@@ -34,13 +34,11 @@ export const oauthLogin = async (profile: GoogleProfile) => {
   }
 
   const accessToken = generateAccessToken(user.id);
-
   const refreshToken = generateRefreshToken(user.id);
-
-  const safeUser = await updateUser(user.id, refreshToken)
+  const safeUser = await updateUser(user.id, refreshToken);
 
   return {
-    user: safeUser,
+    user: safeUser, 
     accessToken,
     refreshToken,
   };

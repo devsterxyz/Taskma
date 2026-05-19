@@ -4,22 +4,23 @@ import cors from "cors"
 import "./oauth/google.strategy.js"
 import passport from "passport"
 import { isOriginAllowed } from "./utils/http.utils.js"
+import cookieParser from 'cookie-parser'
 
 let app = express()
 app.set("trust proxy", 1)
 app.use(express.json({ limit: "16kb" }))
+app.use(cookieParser())
 
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (isOriginAllowed(origin)) {
-        return callback(null, true)
-      }
+app.use(cors({
+  origin: [
+    "https://taskma-blond.vercel.app",
+    "http://localhost:5173",
+  ],
+  credentials: true,
+}))
 
-      return callback(null, false)
-    },
-  })
-)
+
+app.use(express.json())
 
 app.use(passport.initialize())
 app.use(express.urlencoded({ extended: true }));

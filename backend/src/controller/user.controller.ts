@@ -1,8 +1,32 @@
 import 'dotenv/config'
 import { createUser, findUserByEmail, updateUser } from "../db/user.db.js"
-import { generateAccessAndRefreshTokens } from '../utils/token.utils.js';
+import {
+  ACCESS_TOKEN_COOKIE,
+  COOKIE_OPTIONS,
+  generateAccessAndRefreshTokens,
+  REFRESH_TOKEN_COOKIE,
+} from '../utils/token.utils.js';
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
+
+type AuthTokens = ReturnType<typeof generateAccessAndRefreshTokens>;
+
+// helper — sets both cookies and returns safe user response
+const issueTokensAndRespond = (
+  res: Response,
+  safeUser: object,
+  statusCode: number,
+  message: string,
+  tokens: AuthTokens,
+) => {
+  const { accessToken, refreshToken } = tokens;
+
+  return res
+    .status(statusCode)
+    .cookie("access_token", accessToken, ACCESS_TOKEN_COOKIE)
+    .cookie("refresh_token", refreshToken, REFRESH_TOKEN_COOKIE)
+    .json({ message, user: safeUser });
+}
 
 const registerUser = async (req: Request, res: Response) => {
   const {email, name, password} = req.body
@@ -32,15 +56,10 @@ const registerUser = async (req: Request, res: Response) => {
       refreshToken: ""
     })
 
-    const { accessToken, refreshToken } = generateAccessAndRefreshTokens(user.id);
-    const safeUser = await updateUser(user.id, refreshToken);
+    const tokens = generateAccessAndRefreshTokens(user.id);
+    const safeUser = await updateUser(user.id, tokens.refreshToken);
 
-    return res.status(200).json({
-      message: "User signin successfully",
-      user: safeUser,
-      accessToken,
-      refreshToken,
-    })
+    return issueTokensAndRespond(res, safeUser, 201, "User registered successfully", tokens);
   }
   catch (e: any) {
     console.error("Register user error:", e);
@@ -89,15 +108,10 @@ const signInUser = async(req: Request, res: Response) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
-    const { accessToken, refreshToken } = generateAccessAndRefreshTokens(existedUser.id);
-    const safeUser = await updateUser(existedUser.id, refreshToken);
+    const tokens = generateAccessAndRefreshTokens(existedUser.id);
+    const safeUser = await updateUser(existedUser.id, tokens.refreshToken);
 
-    return res.status(200).json({
-      message: "User signin successfully",
-      user: safeUser,
-      accessToken,
-      refreshToken,
-    })
+    return issueTokensAndRespond(res, safeUser, 200, "Signed in successfully", tokens);
 
   }
   catch(e: any){
@@ -122,10 +136,11 @@ const logOutUser = async(req: Request, res: Response) => {
 
     await updateUser(user.id, "");
 
-    return res.status(200)
-      .json({
-        message: "User logged out successfully"
-      });
+    return res
+      .status(200)
+      .clearCookie("access_token", COOKIE_OPTIONS)
+      .clearCookie("refresh_token", COOKIE_OPTIONS)
+      .json({ message: "Logged out successfully" });
   } catch (e: any) {
     return res.status(500).json({
       message: "Unable to logout user"
