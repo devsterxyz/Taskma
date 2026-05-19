@@ -48,8 +48,6 @@ function TaskmaApp() {
       } else {
 
         localStorage.removeItem('currentUser')
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('refreshToken')
 
         setCurrentUser(null)
 
@@ -64,8 +62,6 @@ function TaskmaApp() {
       )
 
       localStorage.removeItem('currentUser')
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
 
       setCurrentUser(null)
 
@@ -99,8 +95,6 @@ function TaskmaApp() {
       console.error('Error during logout:', error)
     } finally {
       localStorage.removeItem('currentUser')
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
       setCurrentUser(null)
       setCurrentPage('auth')
       setIsLoggingOut(false)

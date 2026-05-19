@@ -36,6 +36,9 @@ export const verifyJWT = async (req: Request, res: Response, next:NextFunction) 
     }
 
     req.user = user
+    console.log("cookies received:", req.cookies)
+    console.log("headers:", req.headers.origin)
+
     next()
   }
   catch (error: any) {

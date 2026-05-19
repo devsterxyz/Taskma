@@ -1,21 +1,42 @@
 import { useEffect } from 'react'
+import { apiCall } from '../../utils/api'
 
 export default function OAuthSuccess() {
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
+    const exchangeOAuthToken = async () => {
+      const params = new URLSearchParams(window.location.search)
+      const token = params.get('token')
+      const userParam = params.get('user')
 
-    const accessToken = params.get('accessToken')
-    const refreshToken = params.get('refreshToken')
+      if (!token || !userParam) {
+        window.location.replace('/?oauth=failed')
+        return
+      }
 
-    if (accessToken) {
-      localStorage.setItem('accessToken', accessToken)
+      try {
+        const response = await apiCall(
+          `/auth/session/exchange?token=${encodeURIComponent(token)}`
+        )
+
+        if (!response.ok) {
+          window.location.replace('/?oauth=failed')
+          return
+        }
+
+        const user = JSON.parse(userParam)
+
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
+        localStorage.setItem('currentUser', JSON.stringify(user))
+
+        window.location.replace('/')
+      } catch (error) {
+        console.error('OAuth session exchange failed:', error)
+        window.location.replace('/?oauth=failed')
+      }
     }
 
-    if (refreshToken) {
-      localStorage.setItem('refreshToken', refreshToken)
-    }
-
-    window.location.replace('/')
+    void exchangeOAuthToken()
   }, [])
 
   return (

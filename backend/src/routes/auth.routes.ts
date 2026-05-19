@@ -1,13 +1,19 @@
+import 'dotenv/config'
 import express from "express";
 
 import passport from "passport";
 import type { AuthenticateOptions } from "passport";
 import { isGoogleOAuthConfigured } from "../oauth/google.strategy.js";
+import { tempTokenStore } from '../controller/auth.controller.js'
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../utils/token.utils.js'
+
 
 import {
   googleCallback,
+  exchangeToken
 }
 from "../controller/auth.controller.js";
+
 
 const router = express.Router();
 const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -66,6 +72,26 @@ router.get(
     passport.authenticate("google", options)(req, res, next);
   }
 );
+
+router.get('/session/exchange', (req, res) => {
+  const { token } = req.query
+
+  if (!token || typeof token !== 'string') {
+    return res.status(400).json({ message: 'Missing token' })
+  }
+
+  const tokens = tempTokenStore.get(token)
+  if (!tokens) {
+    return res.status(401).json({ message: 'Invalid or expired token' })
+  }
+
+  tempTokenStore.delete(token) // ✅ one-time use
+
+  return res
+    .cookie('access_token', tokens.accessToken, ACCESS_TOKEN_COOKIE)
+    .cookie('refresh_token', tokens.refreshToken, REFRESH_TOKEN_COOKIE)
+    .json({ message: 'Session established' })
+})
 
 router.get(
   "/google/callback",
