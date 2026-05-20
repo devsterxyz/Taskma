@@ -143,7 +143,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
   }
 
   const handleTagKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' || event.key === ',') {
+    if (event.key === 'Enter' || event.key === ',' || event.key === ' ' || event.key === 'Spacebar') {
       event.preventDefault()
       commitTagDraft()
       return

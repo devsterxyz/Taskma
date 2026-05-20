@@ -11,12 +11,14 @@ const SignupPage = ({
   setCurrentPage,
   setCurrentUser,
   isDarkMode,
-  onThemeToggle
+  onThemeToggle,
+  backendReady
 }: {
   setCurrentPage: (page: 'home' | 'auth') => void
   setCurrentUser: (user: CurrentUser | null) => void
   isDarkMode: boolean
   onThemeToggle: (isDark: boolean) => void
+  backendReady: boolean
 }) => {
   const [isSignup, setIsSignup] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
@@ -33,6 +35,10 @@ const SignupPage = ({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isGenderOpen, setIsGenderOpen] = useState(false)
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const emailInputRef = useRef<HTMLInputElement>(null)
+  const passwordInputRef = useRef<HTMLInputElement>(null)
+  const confirmPasswordInputRef = useRef<HTMLInputElement>(null)
   const genderDropdownRef = useRef<HTMLDivElement>(null)
 
   const pageClass = isDarkMode ? 'bg-black text-white' : 'bg-zinc-50 text-zinc-950'
@@ -72,8 +78,11 @@ const SignupPage = ({
     ? 'font-semibold text-white hover:text-zinc-300 disabled:cursor-not-allowed disabled:text-zinc-600'
     : 'font-semibold text-zinc-950 hover:text-zinc-700 disabled:cursor-not-allowed disabled:text-zinc-400'
   const googleButtonClass = isDarkMode
-    ? 'border-zinc-700 bg-[#181818] text-zinc-100 hover:border-zinc-600 hover:bg-zinc-900'
-    : 'border-zinc-200 bg-white text-zinc-950 hover:border-zinc-300 hover:bg-zinc-50'
+    ? 'border-zinc-700 bg-[#181818] text-zinc-100 hover:border-zinc-600 hover:bg-zinc-900 disabled:border-zinc-800 disabled:bg-[#181818] disabled:text-zinc-500'
+    : 'border-zinc-200 bg-white text-zinc-950 hover:border-zinc-300 hover:bg-zinc-50 disabled:bg-zinc-100 disabled:text-zinc-400'
+  const backendStatusClass = isDarkMode
+    ? 'border-zinc-800 bg-zinc-950 text-zinc-300'
+    : 'border-zinc-200 bg-zinc-50 text-zinc-600'
   const segmentClass = (active: boolean) =>
     active
       ? isDarkMode
@@ -82,6 +91,7 @@ const SignupPage = ({
       : isDarkMode
         ? 'text-zinc-400 hover:text-white'
         : 'text-zinc-500 hover:text-zinc-950'
+  const authActionsDisabled = isSubmitting || !backendReady
 
 const genderOptions = [
   'Male',
@@ -180,6 +190,34 @@ const genderOptions = [
     setIsGenderOpen(false)
   }
 
+  const handleAuthFieldKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    field: 'name' | 'email' | 'password' | 'confirmPassword'
+  ) => {
+    if (event.key !== 'Enter') {
+      return
+    }
+
+    event.preventDefault()
+
+    if (field === 'name') {
+      emailInputRef.current?.focus()
+      return
+    }
+
+    if (field === 'email') {
+      passwordInputRef.current?.focus()
+      return
+    }
+
+    if (field === 'password' && isSignup) {
+      confirmPasswordInputRef.current?.focus()
+      return
+    }
+
+    event.currentTarget.form?.requestSubmit()
+  }
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
 
@@ -208,7 +246,10 @@ const genderOptions = [
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isSubmitting) {
+    if (authActionsDisabled) {
+      if (!backendReady) {
+        setErrors({ form: 'Connecting to the server. You can keep filling the form.' })
+      }
       return
     }
 
@@ -293,6 +334,11 @@ const genderOptions = [
 }
 
   const handleGoogleLogin = () => {
+    if (!backendReady) {
+      setErrors({ form: 'Connecting to the server. Google sign in will be ready shortly.' })
+      return
+    }
+
     window.location.href = `${API_BASE_URL}/auth/google`
   }
 
@@ -392,13 +438,20 @@ const genderOptions = [
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className={`mb-5 flex h-11 w-full items-center justify-center gap-3 rounded-lg border px-4 text-sm font-semibold transition-colors ${googleButtonClass}`}
+            disabled={authActionsDisabled}
+            className={`mb-3 flex h-11 w-full items-center justify-center gap-3 rounded-lg border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${googleButtonClass}`}
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm font-bold text-black">
               G
             </span>
             Continue with Google
           </button>
+
+          {!backendReady && (
+            <p className={`mb-5 rounded-lg border px-3 py-2 text-center text-sm ${backendStatusClass}`} role="status" aria-live="polite">
+              Connecting to the server. You can fill the form now.
+            </p>
+          )}
 
           <div className="mb-5 flex items-center gap-3">
             <span className={`h-px flex-1 ${isDarkMode ? 'bg-zinc-800' : 'bg-zinc-300'}`} />
@@ -417,11 +470,13 @@ const genderOptions = [
                   <div className="relative">
                     <User className={`absolute left-3 top-1/2 -translate-y-1/2 ${iconClass}`} size={18} />
                     <input
+                      ref={nameInputRef}
                       type="text"
                       id="name"
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
+                      onKeyDown={(event) => handleAuthFieldKeyDown(event, 'name')}
                       placeholder="Your name"
                       className={inputClass(Boolean(errors.name))}
                     />
@@ -495,11 +550,13 @@ const genderOptions = [
               <div className="relative">
                 <Mail className={`absolute left-3 top-1/2 -translate-y-1/2 ${iconClass}`} size={18} />
                 <input
+                  ref={emailInputRef}
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
+                  onKeyDown={(event) => handleAuthFieldKeyDown(event, 'email')}
                   required
                   inputMode="email"
                   autoComplete="email"
@@ -519,11 +576,13 @@ const genderOptions = [
               <div className="relative">
                 <Lock className={`absolute left-3 top-1/2 -translate-y-1/2 ${iconClass}`} size={18} />
                 <input
+                  ref={passwordInputRef}
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
+                  onKeyDown={(event) => handleAuthFieldKeyDown(event, 'password')}
                   placeholder="Enter your password"
                   className={inputClass(Boolean(errors.password), 'pl-10 pr-10')}
                 />
@@ -548,11 +607,13 @@ const genderOptions = [
                 <div className="relative">
                   <Lock className={`absolute left-3 top-1/2 -translate-y-1/2 ${iconClass}`} size={18} />
                   <input
+                    ref={confirmPasswordInputRef}
                     type={showConfirmPassword ? 'text' : 'password'}
                     id="confirmPassword"
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
+                    onKeyDown={(event) => handleAuthFieldKeyDown(event, 'confirmPassword')}
                     placeholder="Confirm your password"
                     className={inputClass(Boolean(errors.confirmPassword), 'pl-10 pr-10')}
                   />
@@ -580,10 +641,14 @@ const genderOptions = [
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={authActionsDisabled}
               className={`h-11 w-full rounded-lg px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed ${submitClass}`}
             >
-              {isSubmitting ? (isSignup ? 'Signing up...' : 'Signing in...') : (isSignup ? 'Sign Up' : 'Sign In')}
+              {isSubmitting
+                ? (isSignup ? 'Signing up...' : 'Signing in...')
+                : backendReady
+                  ? (isSignup ? 'Sign Up' : 'Sign In')
+                  : 'Connecting...'}
             </button>
           </form>
 

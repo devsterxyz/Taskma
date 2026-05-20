@@ -330,7 +330,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
     const draft = mode === 'create' ? tagDraft : editTagDraft
     const currentTags = mode === 'create' ? formData.tags : editFormData.tags
 
-    if (e.key === 'Enter' || e.key === ',') {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ' ' || e.key === 'Spacebar') {
       e.preventDefault()
       commitTagDraft(mode)
       return
