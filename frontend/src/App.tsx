@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import Home from './components/Pages/Home'
 import { API_BASE_URL, apiCall } from './utils/api'
 import { getInitialTheme, THEME_STORAGE_KEY } from './utils/theme'
@@ -12,10 +13,13 @@ interface CurrentUser {
 
 const BACKEND_CHECK_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 2500
+const INITIAL_AUTH_GRACE_MS = 5000
 
 function TaskmaApp() {
   const [currentPage, setCurrentPage] = useState<'home' | 'auth'>('auth')
   const [isBackendReady, setIsBackendReady] = useState(false)
+  const [isInitialSessionResolved, setIsInitialSessionResolved] = useState(false)
+  const [canShowAuthFallback, setCanShowAuthFallback] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
   const [isDarkMode, setIsDarkMode] = useState(getInitialTheme)
@@ -23,6 +27,11 @@ function TaskmaApp() {
  useEffect(() => {
   let isCancelled = false
   let retryTimer: ReturnType<typeof setTimeout> | null = null
+  const fallbackTimer = setTimeout(() => {
+    if (!isCancelled) {
+      setCanShowAuthFallback(true)
+    }
+  }, INITIAL_AUTH_GRACE_MS)
 
   const validateSession = async () => {
 
@@ -82,6 +91,10 @@ function TaskmaApp() {
       setCurrentUser(null)
 
       setCurrentPage('auth')
+    } finally {
+      if (!isCancelled) {
+        setIsInitialSessionResolved(true)
+      }
     }
   }
 
@@ -131,6 +144,7 @@ function TaskmaApp() {
 
   return () => {
     isCancelled = true
+    clearTimeout(fallbackTimer)
     if (retryTimer) {
       clearTimeout(retryTimer)
     }
@@ -157,9 +171,39 @@ function TaskmaApp() {
     } finally {
       localStorage.removeItem('currentUser')
       setCurrentUser(null)
+      setIsInitialSessionResolved(true)
+      setCanShowAuthFallback(true)
       setCurrentPage('auth')
       setIsLoggingOut(false)
     }
+  }
+
+  if (currentPage === 'auth' && !isInitialSessionResolved && !canShowAuthFallback) {
+    const shellClass = isDarkMode
+      ? 'bg-black text-zinc-100'
+      : 'bg-zinc-50 text-zinc-950'
+    const accentClass = isDarkMode
+      ? 'bg-zinc-100 text-zinc-950'
+      : 'bg-zinc-950 text-white'
+    const mutedClass = isDarkMode ? 'text-zinc-400' : 'text-zinc-600'
+    const dotClass = isDarkMode ? 'bg-zinc-700' : 'bg-zinc-300'
+
+    return (
+      <main className={`flex min-h-[100dvh] items-center justify-center px-5 ${shellClass}`}>
+        <div className="flex flex-col items-center text-center">
+          <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${accentClass}`}>
+            <CheckCircle2 size={25} />
+          </div>
+          <h1 className="text-xl font-semibold">Taskma</h1>
+          <p className={`mt-1 text-sm ${mutedClass}`}>Checking your session</p>
+          <div className="mt-5 flex items-center justify-center gap-2" role="status" aria-live="polite">
+            <span className={`h-2 w-2 animate-pulse rounded-full ${dotClass}`} />
+            <span className={`h-2 w-2 animate-pulse rounded-full delay-150 ${dotClass}`} />
+            <span className={`h-2 w-2 animate-pulse rounded-full delay-300 ${dotClass}`} />
+          </div>
+        </div>
+      </main>
+    )
   }
 
   return (
