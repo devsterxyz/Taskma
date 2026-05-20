@@ -300,8 +300,8 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
   }
 
   return (
-    <div className={`h-full w-full overflow-hidden border ${panelClass}`}>
-      <div className="flex h-full flex-col px-4 py-4">
+    <div className={`h-auto w-full overflow-visible border lg:h-full lg:overflow-hidden ${panelClass}`}>
+      <div className="flex min-h-0 flex-col px-4 py-4 lg:h-full">
         <header className="mb-5">
           <h2 className="text-xl font-normal">Today</h2>
         </header>
@@ -356,7 +356,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
                 <span className={`text-xs font-medium ${mutedClass}`}>Tags</span>
                 {renderTagField()}
               </label>
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => {
@@ -364,7 +364,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
                     setTagDraft('')
                   }}
                   disabled={isCreating}
-                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+                  className={`w-full rounded-md px-3 py-1.5 text-sm transition-colors sm:w-auto ${
                     isDarkMode ? 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700' : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'
                   } disabled:cursor-not-allowed disabled:opacity-70`}
                 >
@@ -374,7 +374,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
                   type="button"
                   onClick={handleAddTodayTask}
                   disabled={isCreating}
-                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+                  className={`w-full rounded-md px-3 py-1.5 text-sm transition-colors sm:w-auto ${
                     isDarkMode ? 'bg-zinc-100 text-zinc-950 hover:bg-white' : 'bg-zinc-950 text-white hover:bg-zinc-800'
                   } disabled:cursor-not-allowed disabled:opacity-70`}
                 >
@@ -385,7 +385,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
           </div>
         )}
 
-        <div className="h-[42%] min-h-[220px] shrink-0 overflow-y-auto">
+        <div className="max-h-[360px] min-h-0 overflow-y-auto lg:h-[42%] lg:max-h-none lg:min-h-[220px] lg:shrink-0">
           {todayTasks.length === 0 ? (
             <div className="flex h-full min-h-[230px] flex-col items-center justify-center text-center">
               <div className="relative mb-5 h-24 w-24">
@@ -417,11 +417,11 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
                     aria-label="Mark task complete"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className={`text-sm leading-5 ${
+                    <p className={`break-words text-sm leading-5 ${
                       isTaskOverdue(task) ? isDarkMode ? 'text-red-300' : 'text-red-600' : ''
                     }`}>{task.title}</p>
                     {task.description && (
-                      <p className={`text-xs leading-4 ${mutedClass}`}>{task.description}</p>
+                      <p className={`break-words text-xs leading-4 ${mutedClass}`}>{task.description}</p>
                     )}
                     {task.dueDate && (
                       <p className={`mt-1 text-xs ${
@@ -437,7 +437,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
           )}
         </div>
 
-        <section className="flex min-h-0 flex-1 flex-col pt-3">
+        <section className="flex min-h-0 flex-col pt-3 lg:flex-1">
           <button
             type="button"
             onClick={() => setExpandedCompleted(!expandedCompleted)}
@@ -450,7 +450,7 @@ const TodayPanel: React.FC<TodayPanelProps> = ({
           </button>
 
           {expandedCompleted && (
-            <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+            <div className="max-h-72 min-h-0 overflow-y-auto pb-1 lg:max-h-none lg:flex-1">
               {completedTasks.length === 0 ? (
                 <p className={`py-2 pl-7 text-sm ${mutedClass}`}>No completed tasks yet.</p>
               ) : (

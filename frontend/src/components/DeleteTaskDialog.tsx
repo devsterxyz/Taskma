@@ -61,12 +61,12 @@ const DeleteTaskDialog = ({
           </button>
         </div>
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${secondaryButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            className={`w-full rounded-md px-3 py-1.5 text-sm transition-colors sm:w-auto ${secondaryButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             Cancel
           </button>
@@ -74,7 +74,7 @@ const DeleteTaskDialog = ({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors ${dangerButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}
+            className={`inline-flex w-full items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors sm:w-auto ${dangerButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}
           >
             <Trash2 size={14} />
             {isDeleting ? 'Deleting...' : 'Delete'}

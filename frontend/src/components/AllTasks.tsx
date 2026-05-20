@@ -44,7 +44,6 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null)
   const [editFormData, setEditFormData] = useState({ title: '', description: '', tags: '', today: false, dueDate: '' })
   const [editTagDraft, setEditTagDraft] = useState('')
-  const [hoveredTaskId, setHoveredTaskId] = useState<number | null>(null)
   const [menuOpenTaskId, setMenuOpenTaskId] = useState<number | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
@@ -564,7 +563,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
   }
 
   return (
-    <div className={`flex-1 overflow-y-auto border-r px-5 py-5 ${pageClass}`}>
+    <div className={`min-w-0 flex-1 overflow-y-visible border-b px-4 py-4 sm:px-5 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-5 ${pageClass}`}>
       {taskPendingDelete && (
         <DeleteTaskDialog
           isDarkMode={isDarkMode}
@@ -631,7 +630,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
               <span className={`text-xs font-medium ${mutedClass}`}>Tags</span>
               {renderTagField('create')}
             </label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <label className={`flex items-center gap-2 text-sm ${mutedClass}`}>
                 <input
                   type="checkbox"
@@ -645,11 +644,11 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
               {renderDueDateInput(formData.dueDate, handleFormChange)}
             </div>
 
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={closeCreateForm} className={secondaryButtonClass}>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={closeCreateForm} className={`w-full sm:w-auto ${secondaryButtonClass}`}>
                 Cancel
               </button>
-              <button type="button" onClick={handleSubmit} disabled={isCreating} className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
+              <button type="button" onClick={handleSubmit} disabled={isCreating} className={`w-full sm:w-auto ${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
                 {isCreating ? 'Creating...' : 'Add Task'}
               </button>
             </div>
@@ -664,11 +663,9 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
           sortedTasks.map(task => (
             <div
               key={task.id}
-              className={`group relative flex items-start gap-4 rounded-md py-2 pr-9 transition-colors ${
+              className={`group relative flex items-start gap-3 rounded-md py-2 pl-1 pr-11 transition-colors sm:gap-4 sm:pl-0 sm:pr-9 ${
                 isDarkMode ? 'hover:bg-[#181818]' : 'hover:bg-zinc-50'
               }`}
-              onMouseEnter={() => setHoveredTaskId(task.id)}
-              onMouseLeave={() => setHoveredTaskId(null)}
             >
               <button
                 type="button"
@@ -700,7 +697,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
                     className={`${inputClass} resize-none`}
                   />
                   {renderTagField('edit')}
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <label className={`flex items-center gap-2 text-sm ${mutedClass}`}>
                       <input
                         type="checkbox"
@@ -713,21 +710,21 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
                     </label>
                     {renderDueDateInput(editFormData.dueDate, handleEditChange)}
                   </div>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={handleEditSubmit} disabled={isUpdating} className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button type="button" onClick={handleEditSubmit} disabled={isUpdating} className={`w-full sm:w-auto ${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
                       {isUpdating ? 'Saving...' : 'Submit'}
                     </button>
                     <button type="button" onClick={() => {
                       setEditingTaskId(null)
                       setEditTagDraft('')
-                    }} disabled={isUpdating} className={`${secondaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
+                    }} disabled={isUpdating} className={`w-full sm:w-auto ${secondaryButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}>
                       Cancel
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm leading-5 ${
+                  <p className={`break-words text-sm leading-5 ${
                     task.completed
                       ? 'text-zinc-500 line-through'
                       : isTaskOverdue(task)
@@ -737,7 +734,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
                     {task.title}
                   </p>
                   {task.description && (
-                    <p className={`text-xs leading-4 ${mutedClass}`}>
+                    <p className={`break-words text-xs leading-4 ${mutedClass}`}>
                       {task.description}
                     </p>
                   )}
@@ -763,11 +760,11 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
                 </div>
               )}
 
-              {hoveredTaskId === task.id && editingTaskId !== task.id && (
+              {editingTaskId !== task.id && (
                 <button
                   type="button"
                   onClick={() => setMenuOpenTaskId(menuOpenTaskId === task.id ? null : task.id)}
-                  className={`absolute right-1 top-1 rounded-md p-1 transition-colors ${
+                  className={`absolute right-1 top-1 rounded-md p-1 opacity-100 transition-colors focus:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 ${
                     isDarkMode ? 'text-zinc-400 hover:bg-zinc-800 hover:text-white' : 'text-zinc-500 hover:bg-zinc-100 hover:text-black'
                   }`}
                   aria-label="Task options"

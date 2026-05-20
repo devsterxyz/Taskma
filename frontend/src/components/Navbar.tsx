@@ -64,7 +64,7 @@ const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <nav
-      className={`flex h-16 items-center justify-between border-b px-5 ${navClass}`}
+      className={`flex h-14 items-center justify-between border-b px-4 sm:h-16 sm:px-5 ${navClass}`}
     >
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold">Taskma</h1>
@@ -120,7 +120,7 @@ const Navbar: React.FC<NavbarProps> = ({
 
           {showProfileMenu && (
             <div
-              className={`absolute right-0 z-20 mt-2 w-52 overflow-hidden rounded-lg border shadow-lg ${dropdownClass}`}
+              className={`absolute right-0 z-20 mt-2 w-[calc(100vw-2rem)] max-w-64 overflow-hidden rounded-lg border shadow-lg sm:w-52 ${dropdownClass}`}
             >
               <div className={`border-b px-4 py-3 ${dropdownBorderClass}`}>
                 <p className="truncate text-sm font-semibold">{currentUser?.name || 'User'}</p>

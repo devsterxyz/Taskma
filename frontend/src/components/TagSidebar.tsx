@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, CheckCircle2, ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
 
 interface TagSidebarProps {
   tags: string[]
@@ -8,7 +8,6 @@ interface TagSidebarProps {
   onToggleTag: (tag: string) => void
   onShowAll: () => void
   isDarkMode: boolean
-  onCreate?: () => void
 }
 
 const TagSidebar = ({
@@ -18,7 +17,6 @@ const TagSidebar = ({
   onToggleTag,
   onShowAll,
   isDarkMode,
-  onCreate,
 }: TagSidebarProps) => {
   const [showLists, setShowLists] = useState(true)
   const visibleTags = tags.filter(tag => tag !== 'today')
@@ -47,14 +45,14 @@ const TagSidebar = ({
   )
 
   return (
-    <aside className={`w-[17rem] shrink-0 overflow-y-auto border-r px-3 py-5 ${panelClass}`}>
-      <div className="mb-8 flex items-center gap-5 px-4">
+    <aside className={`max-h-[42vh] w-full shrink-0 overflow-y-auto border-b px-3 py-3 lg:max-h-none lg:w-[17rem] lg:border-b-0 lg:border-r lg:py-5 ${panelClass}`}>
+      <div className="mb-3 flex items-center gap-5 px-1 sm:px-4 lg:mb-8">
         <div className="flex items-center gap-2">
           <span className="text-xl font-semibold">Tasks</span>
         </div>
       </div>
 
-      <div className="mb-8 space-y-1">
+      <div className="mb-3 space-y-1 lg:mb-8">
         <button
           type="button"
           onClick={onShowAll}
@@ -68,7 +66,7 @@ const TagSidebar = ({
 
       </div>
 
-      <div className="px-4">
+      <div className="px-1 sm:px-4">
         <button
           type="button"
           onClick={() => setShowLists(prev => !prev)}
@@ -85,22 +83,7 @@ const TagSidebar = ({
         </button>
 
         {showLists && (
-        <div id="tag-list-section" className="space-y-2">
-          <button
-            type="button"
-            onClick={onCreate}
-            className={`mb-3 flex w-full items-center gap-4 rounded-md py-1 text-left text-sm font-medium transition-colors ${
-              isDarkMode ? 'text-blue-200 hover:bg-[#181818] hover:text-white' : 'text-zinc-700 hover:bg-zinc-50 hover:text-black'
-            }`}
-          >
-            <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border ${
-              isDarkMode ? 'border-blue-200 text-blue-200' : 'border-zinc-700 text-zinc-700'
-            }`}>
-              <Plus size={13} />
-            </span>
-            Create task
-          </button>
-
+        <div id="tag-list-section" className="space-y-2 pr-1">
           <button
             type="button"
             onClick={() => onToggleTag('today')}

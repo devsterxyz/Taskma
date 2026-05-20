@@ -206,7 +206,7 @@ const Home = ({
   }, {} as Record<string, number>)
 
   return (
-    <div className={`flex flex-col h-screen ${isDarkMode ? 'bg-black text-white' : 'bg-white text-black'}`}>
+    <div className={`flex min-h-[100dvh] flex-col lg:h-screen ${isDarkMode ? 'bg-black text-white' : 'bg-white text-black'}`}>
       {/* NAVBAR */}
       <Navbar
         isDarkMode={isDarkMode}
@@ -217,7 +217,7 @@ const Home = ({
       />
 
       {/* MAIN CONTENT */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         {/* LEFT SIDEBAR - TAGS */}
         <TagSidebar
           tags={uniqueTags}
@@ -226,7 +226,6 @@ const Home = ({
           onToggleTag={handleToggleTag}
           onShowAll={handleShowAllTags}
           isDarkMode={isDarkMode}
-          onCreate={() => allTasksRef.current?.openCreateForm()}
         />
 
         {/* MIDDLE SECTION - ALL TASKS */}
@@ -242,7 +241,7 @@ const Home = ({
           onTaskCreateFailure={removeTaskFromView}
         />
 
-        <div className="w-96 min-h-0 flex flex-col overflow-hidden">
+        <div className="flex w-full shrink-0 flex-col overflow-visible lg:min-h-0 lg:w-96 lg:overflow-hidden">
           <TodayPanel
             isDarkMode={isDarkMode}
             todayTasks={todayTasks}
