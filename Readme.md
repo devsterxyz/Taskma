@@ -7,15 +7,12 @@
    ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝
 ```
 
-**A full stack task management app with tag-based organization, JWT sessions, and Google OAuth 2.0.**
-
-> **Live:** [taskma-blond.vercel.app](https://taskma-blond.vercel.app) · [API on Render](#)
-
+**A full stack task management app with tag based organization, JWT sessions, and Google OAuth 2.0.**
 ---
 
 ## Features
 
-- **Auth** — Email/password registration and login, or one-click Google OAuth 2.0
+- **Auth** — Email/password registration and login, or one click Google OAuth 2.0
 - **JWT sessions** — Signed access tokens with refresh token rotation
 - **Todos** — Create, read, update, delete tasks with optional descriptions and due dates
 - **Tags** — Attach tags to todos and filter by them from the sidebar
@@ -163,16 +160,17 @@ Create a `.env` file (see `.env.example`):
 
 ```env
 DATABASE_URL=
-
 JWT_SECRET_KEY=
-
-CORS_ORIGIN=*
+CORS_ORIGIN=http://localhost:5173
+COOKIE_DOMAIN=
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-GOOGLE_CALLBACK_URL=
 
+
+GOOGLE_CALLBACK_URL=
 FRONTEND_URL=
+
 ```
 
 Run migrations and start the server:
@@ -227,7 +225,7 @@ Cross-origin cookie handling between Vercel and Render requires a custom token h
 2. Google redirects to the Render backend callback; Passport verifies the user and issues JWT tokens
 3. Render stores the tokens in memory under a short-lived temporary key and redirects the browser to the Vercel frontend with that key as a query parameter
 4. The Vercel frontend picks up the temp key and makes a direct `fetch` call to Render, passing it
-5. Render responds to that direct API call by setting `HttpOnly` cookies — the browser accepts them because it is a direct request, not a cross-origin redirect
+5. Render responds to that direct API call by setting `HttpOnly` cookies, the browser accepts them because it is a direct request, not a cross-origin redirect
 6. All subsequent requests use those cookies for authentication
 
 This approach works around the browser restriction that blocks cookies set on cross-origin redirects.
