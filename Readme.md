@@ -7,9 +7,9 @@
    ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝
 ```
 
-**A full-stack task management app with tag-based organization, JWT sessions, and Google OAuth 2.0.**
+**A full stack task management app with tag-based organization, JWT sessions, and Google OAuth 2.0.**
 
-> **Live:** [taskma-blond.vercel.app](https://taskma-blond.vercel.app)
+> **Live:** [taskma-blond.vercel.app](https://taskma-blond.vercel.app) · [API on Render](#)
 
 ---
 
@@ -19,8 +19,7 @@
 - **JWT sessions** — Signed access tokens with refresh token rotation
 - **Todos** — Create, read, update, delete tasks with optional descriptions and due dates
 - **Tags** — Attach tags to todos and filter by them from the sidebar
-- **User-scoped data** — Each user only sees their own todos
-- **Delete confirmation** — Dialog prompt before removing a task
+- **Responsive** — Works across desktop, tablet, and mobile
 
 ---
 
@@ -167,7 +166,7 @@ DATABASE_URL=
 
 JWT_SECRET_KEY=
 
-CORS_ORIGIN=
+CORS_ORIGIN=*
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
@@ -221,8 +220,20 @@ npm run dev
 5. Logout clears the refresh token from the database
 
 **Google OAuth 2.0**
+
+Cross-origin cookie handling between Vercel and Render requires a custom token handoff instead of a simple redirect:
+
 1. User clicks "Login with Google" and is redirected to Google's consent screen
-2. The callback URL is resolved dynamically — from `GOOGLE_CALLBACK_URL` env var, `RENDER_EXTERNAL_HOSTNAME` on Render, or the incoming request origin on localhost
-3. Google redirects back with an authorization code; Passport exchanges it for user info
-4. Server finds or creates the user by `googleId` and issues the same JWT tokens as the credentials flow
-5. If Google OAuth is not configured, the user is redirected with `?oauth=not_configured`
+2. Google redirects to the Render backend callback; Passport verifies the user and issues JWT tokens
+3. Render stores the tokens in memory under a short-lived temporary key and redirects the browser to the Vercel frontend with that key as a query parameter
+4. The Vercel frontend picks up the temp key and makes a direct `fetch` call to Render, passing it
+5. Render responds to that direct API call by setting `HttpOnly` cookies — the browser accepts them because it is a direct request, not a cross-origin redirect
+6. All subsequent requests use those cookies for authentication
+
+This approach works around the browser restriction that blocks cookies set on cross-origin redirects.
+
+---
+
+## Screenshots
+
+![Taskma App](https://res.cloudinary.com/dlkweskt1/image/upload/v1779360254/Screenshot_From_2026-05-21_16-14-00_rw8csq.png)

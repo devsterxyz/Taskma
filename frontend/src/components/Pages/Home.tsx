@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Navbar from '../Navbar'
 import TagSidebar from '../TagSidebar'
 import AllTasks, { type AllTasksHandle } from '../AllTasks'
@@ -20,6 +20,12 @@ interface CurrentUser {
   email: string
 }
 
+const getTagsFromTasks = (todos: Task[]) =>
+  Array.from(new Set([
+    'today',
+    ...todos.flatMap(todo => (todo.tags || []).map(tag => tag.name))
+  ]))
+
 const Home = ({
   onLogout,
   isLoggingOut,
@@ -34,9 +40,10 @@ const Home = ({
   onThemeToggle: (isDark: boolean) => void
 }) => {
   const [tasks, setTasks] = useState<Task[]>([])
-  const [uniqueTags, setUniqueTags] = useState<string[]>(['today'])
   const [tagFilters, setTagFilters] = useState<Record<string, boolean>>({ today: true })
   const allTasksRef = useRef<AllTasksHandle>(null)
+  const tasksRef = useRef<Task[]>([])
+  const uniqueTags = useMemo(() => getTagsFromTasks(tasks), [tasks])
 
   const allTagsSelected = Object.values(tagFilters).every(Boolean)
   const selectedTags = Object.entries(tagFilters)
@@ -48,7 +55,26 @@ const Home = ({
       ? selectedTags[0][0].toUpperCase() + selectedTags[0].slice(1)
       : 'Filtered tasks'
 
-  const fetchTasks = async () => {
+  const syncTagFilters = useCallback((todos: Task[]) => {
+    const updatedTags = getTagsFromTasks(todos)
+
+    setTagFilters(prev => {
+      const nextFilters: Record<string, boolean> = {}
+      updatedTags.forEach(tag => {
+        nextFilters[tag] = prev[tag] ?? true
+      })
+      return nextFilters
+    })
+  }, [])
+
+  const commitTasks = useCallback((updater: (currentTasks: Task[]) => Task[]) => {
+    const nextTasks = updater(tasksRef.current)
+    tasksRef.current = nextTasks
+    setTasks(nextTasks)
+    syncTagFilters(nextTasks)
+  }, [syncTagFilters])
+
+  const fetchTasks = useCallback(async () => {
     try {
       const response = await apiCall('/todo/read', {
         method: 'GET',
@@ -62,33 +88,24 @@ const Home = ({
       if (response.ok) {
         const data = await response.json()
         const todos: Task[] = data.todos || data
+        tasksRef.current = todos
         setTasks(todos)
-
-        const tagsFromTodos = todos.flatMap(todo =>
-          (todo.tags || []).map(tag => tag.name)
-        )
-
-        const updatedTags = Array.from(new Set(['today', ...tagsFromTodos]))
-        setUniqueTags(updatedTags)
-
-        setTagFilters(prev => {
-          const nextFilters: Record<string, boolean> = {}
-          updatedTags.forEach(tag => {
-            nextFilters[tag] = prev[tag] ?? true
-          })
-          return nextFilters
-        })
+        syncTagFilters(todos)
       } else {
         console.error('Failed to fetch tasks:', response.statusText)
       }
     } catch (error) {
       console.error('Error fetching tasks:', error)
     }
-  }
+  }, [onLogout, syncTagFilters])
 
   useEffect(() => {
-    fetchTasks()
-  }, [])
+    const timeoutId = window.setTimeout(() => {
+      void fetchTasks()
+    }, 0)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [fetchTasks])
 
   const handleToggleTag = (tag: string) => {
     setTagFilters(prev => ({
@@ -108,40 +125,29 @@ const Home = ({
   }
 
   const addTaskToView = (task: Task) => {
-    setTasks(prevTasks => [task, ...prevTasks])
-
-    const taskTags = (task.tags || []).map(tag => tag.name)
-    if (taskTags.length > 0) {
-      setUniqueTags(prevTags => Array.from(new Set([...prevTags, ...taskTags])))
-      setTagFilters(prevFilters => {
-        const nextFilters = { ...prevFilters }
-        taskTags.forEach(tag => {
-          nextFilters[tag] = prevFilters[tag] ?? true
-        })
-        return nextFilters
-      })
-    }
+    commitTasks(prevTasks => [task, ...prevTasks])
   }
 
   const replaceTaskInView = (temporaryTaskId: number, savedTask: Task) => {
-    setTasks(prevTasks =>
+    commitTasks(prevTasks =>
       prevTasks.map(task => (task.id === temporaryTaskId ? savedTask : task))
     )
+  }
 
-    const taskTags = (savedTask.tags || []).map(tag => tag.name)
-    if (taskTags.length > 0) {
-      setUniqueTags(prevTags => Array.from(new Set([...prevTags, ...taskTags])))
-    }
+  const updateTaskInView = (updatedTask: Task) => {
+    commitTasks(prevTasks =>
+      prevTasks.map(task => (task.id === updatedTask.id ? updatedTask : task))
+    )
   }
 
   const removeTaskFromView = (taskId: number) => {
-    setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId))
+    commitTasks(prevTasks => prevTasks.filter(task => task.id !== taskId))
   }
 
   const handleTaskComplete = async (task: Task) => {
     const nextCompleted = !task.completed
 
-    setTasks(prevTasks =>
+    commitTasks(prevTasks =>
       prevTasks.map(prevTask =>
         prevTask.id === task.id ? { ...prevTask, completed: nextCompleted } : prevTask
       )
@@ -154,7 +160,7 @@ const Home = ({
       })
 
       if (response.status === 401) {
-        setTasks(prevTasks =>
+        commitTasks(prevTasks =>
           prevTasks.map(prevTask =>
             prevTask.id === task.id ? { ...prevTask, completed: task.completed } : prevTask
           )
@@ -165,7 +171,7 @@ const Home = ({
 
       if (!response.ok) {
         console.error('Failed to update task status')
-        setTasks(prevTasks =>
+        commitTasks(prevTasks =>
           prevTasks.map(prevTask =>
             prevTask.id === task.id ? { ...prevTask, completed: task.completed } : prevTask
           )
@@ -173,7 +179,7 @@ const Home = ({
       }
     } catch (error) {
       console.error('Error updating task:', error)
-      setTasks(prevTasks =>
+      commitTasks(prevTasks =>
         prevTasks.map(prevTask =>
           prevTask.id === task.id ? { ...prevTask, completed: task.completed } : prevTask
         )
@@ -239,6 +245,9 @@ const Home = ({
           onTaskCreateStart={addTaskToView}
           onTaskCreateSuccess={replaceTaskInView}
           onTaskCreateFailure={removeTaskFromView}
+          onTaskUpdateStart={updateTaskInView}
+          onTaskUpdateSuccess={updateTaskInView}
+          onTaskUpdateFailure={updateTaskInView}
         />
 
         <div className="flex w-full shrink-0 flex-col overflow-visible lg:min-h-0 lg:w-96 lg:overflow-hidden">

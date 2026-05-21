@@ -22,6 +22,9 @@ interface AllTasksProps {
   onTaskCreateStart: (task: Task) => void
   onTaskCreateSuccess: (temporaryTaskId: number, savedTask: Task) => void
   onTaskCreateFailure: (temporaryTaskId: number) => void
+  onTaskUpdateStart: (task: Task) => void
+  onTaskUpdateSuccess: (task: Task) => void
+  onTaskUpdateFailure: (task: Task) => void
 }
 
 export interface AllTasksHandle {
@@ -37,6 +40,9 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
   onTaskCreateStart,
   onTaskCreateSuccess,
   onTaskCreateFailure,
+  onTaskUpdateStart,
+  onTaskUpdateSuccess,
+  onTaskUpdateFailure,
 }, ref) => {
   const [showAddForm, setShowAddForm] = useState(false)
   const [formData, setFormData] = useState({ title: '', description: '', tags: '', today: false, dueDate: '' })
@@ -127,6 +133,8 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
     return date.toISOString().slice(0, 10)
   }
+
+  const isTodayDateInputValue = (value: string) => value === getTodayDateInputValue()
 
   const formatDueDate = (value?: string | null) => {
     if (!value) {
@@ -270,14 +278,16 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
       setEditFormData(prev => ({
         ...prev,
         [name]: checked,
-        ...(name === 'today' && checked ? { dueDate: getTodayDateInputValue() } : {})
+        ...(name === 'today' && checked ? { dueDate: getTodayDateInputValue() } : {}),
+        ...(name === 'today' && !checked && isTodayDateInputValue(prev.dueDate) ? { dueDate: '' } : {})
       }))
       return
     }
 
     setEditFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: value,
+      ...(name === 'dueDate' ? { today: isTodayDateInputValue(value) } : {})
     }))
   }
 
@@ -484,29 +494,57 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
   const handleEditSubmit = async () => {
     if (editingTaskId && editFormData.title.trim() && !isUpdating) {
+      const taskBeforeUpdate = allTasks.find(task => task.id === editingTaskId)
+
+      if (!taskBeforeUpdate) {
+        return
+      }
+
       const dueDate = editFormData.today ? getTodayDateInputValue() : editFormData.dueDate
+      const tagsValue = addTagsToValue(editFormData.tags, [editTagDraft])
+      const parsedTags = parseTags(tagsValue, editFormData.today)
+      const optimisticTask: Task = {
+        ...taskBeforeUpdate,
+        title: editFormData.title.trim(),
+        description: editFormData.description,
+        dueDate: dueDate || null,
+        tags: parsedTags.map((tag, index) => {
+          const existingTag = taskBeforeUpdate.tags?.find(taskTag => taskTag.name === tag)
+
+          return {
+            id: existingTag?.id ?? -(Date.now() + index + 1),
+            name: tag
+          }
+        })
+      }
+
+      onTaskUpdateStart(optimisticTask)
+      setEditingTaskId(null)
+      setEditFormData({ title: '', description: '', tags: '', today: false, dueDate: '' })
+      setEditTagDraft('')
       setIsUpdating(true)
+
       try {
         const response = await apiCall(`/todo/update/${editingTaskId}`, {
           method: 'PATCH',
           body: JSON.stringify({
-            title: editFormData.title,
-            description: editFormData.description,
-            dueDate: dueDate || null,
-            tags: parseTags(editFormData.tags, editFormData.today)
+            title: optimisticTask.title,
+            description: optimisticTask.description,
+            dueDate: optimisticTask.dueDate,
+            tags: parsedTags
           })
         })
 
         if (response.ok) {
-          setEditingTaskId(null)
-          setEditFormData({ title: '', description: '', tags: '', today: false, dueDate: '' })
-          setEditTagDraft('')
-          await onTaskCreated()
+          const savedTask = await response.json()
+          onTaskUpdateSuccess(savedTask)
         } else {
           console.error('Failed to update task')
+          onTaskUpdateFailure(taskBeforeUpdate)
         }
       } catch (error) {
         console.error('Error updating task:', error)
+        onTaskUpdateFailure(taskBeforeUpdate)
       } finally {
         setIsUpdating(false)
       }
@@ -550,14 +588,15 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
   const startEditing = (task: Task) => {
     const taskTagNames = (task.tags || []).map(tag => tag.name)
+    const dueDate = toDateInputValue(task.dueDate)
     setEditingTaskId(task.id)
     setEditTagDraft('')
     setEditFormData({
       title: task.title,
       description: task.description,
       tags: taskTagNames.filter(tagName => tagName !== 'today').join(', '),
-      today: taskTagNames.includes('today'),
-      dueDate: toDateInputValue(task.dueDate)
+      today: isTodayDateInputValue(dueDate),
+      dueDate
     })
     setMenuOpenTaskId(null)
   }
