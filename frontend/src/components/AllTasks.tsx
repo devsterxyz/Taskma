@@ -192,9 +192,9 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
     const parsedTags = tags
       .split(',')
       .map(tag => tag.trim())
-      .filter(Boolean)
+      .filter(tag => tag && tag !== 'today')
 
-    if (today && !parsedTags.includes('today')) {
+    if (today) {
       parsedTags.push('today')
     }
 
@@ -259,7 +259,8 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: value,
+      ...(name === 'dueDate' ? { today: isTodayDateInputValue(value) } : {})
     }))
   }
 
@@ -443,8 +444,9 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
   const handleSubmit = async () => {
     if (formData.title.trim() && !isCreating) {
-      const parsedTags = parseTags(formData.tags, formData.today)
       const dueDate = formData.today ? getTodayDateInputValue() : formData.dueDate
+      const tagsValue = addTagsToValue(formData.tags, [tagDraft])
+      const parsedTags = parseTags(tagsValue, isTodayDateInputValue(dueDate))
       const temporaryTaskId = -Date.now()
       const optimisticTask: Task = {
         id: temporaryTaskId,
@@ -502,7 +504,7 @@ const AllTasks = React.forwardRef<AllTasksHandle, AllTasksProps>(({
 
       const dueDate = editFormData.today ? getTodayDateInputValue() : editFormData.dueDate
       const tagsValue = addTagsToValue(editFormData.tags, [editTagDraft])
-      const parsedTags = parseTags(tagsValue, editFormData.today)
+      const parsedTags = parseTags(tagsValue, isTodayDateInputValue(dueDate))
       const optimisticTask: Task = {
         ...taskBeforeUpdate,
         title: editFormData.title.trim(),
