@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { Analytics } from '@vercel/analytics/react'
 import Home from './components/Pages/Home'
 import { API_BASE_URL, apiCall } from './utils/api'
 import { getInitialTheme, THEME_STORAGE_KEY } from './utils/theme'
@@ -231,10 +232,20 @@ function TaskmaApp() {
 
 function App() {
   if (window.location.pathname === '/oauth-success') {
-    return <OAuthSuccess />
+    return (
+      <>
+        <OAuthSuccess />
+        <Analytics />
+      </>
+    )
   }
 
-  return <TaskmaApp />
+  return (
+    <>
+      <TaskmaApp />
+      <Analytics />
+    </>
+  )
 }
 
 export default App
